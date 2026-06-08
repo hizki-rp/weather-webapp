@@ -1,0 +1,1935 @@
+/*
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  App.css — Skylight Weather App Styles
+ *
+ *  File structure:
+ *    1.  CSS Variables  — shared colors, radii, shadows
+ *    2.  Reset / Base   — body, *, box-sizing
+ *    3.  App Wrapper    — root container + background gradient
+ *    4.  Header         — 3-column grid bar at the top
+ *    5.  Search Bar     — full-width input + button row
+ *    6.  Main Grid      — 2-column layout (weather | conditions)
+ *    7.  Weather Panel  — left card (location, temp, icon)
+ *    8.  Conditions Panel — right card (metric grid, sun row)
+ *    9.  Forecast       — full-width 5-day strip
+ *   10.  Recent Searches — saved-search list card
+ *   11.  Footer         — bottom attribution bar
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   1.  CSS VARIABLES
+   Define the palette once here; every rule below references these tokens.
+   Changing a variable instantly updates every element that uses it.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Background gradient stops — dark navy to slightly lighter navy */
+  --bg-start:        #0a1628;
+  --bg-mid:          #0f2040;
+  --bg-end:          #162a4e;
+
+  /* Semi-transparent white overlay used as card/panel backgrounds */
+  --card-bg:         rgba(255, 255, 255, 0.07);
+
+  /* Subtle white border that outlines each card */
+  --card-border:     rgba(255, 255, 255, 0.12);
+
+  /* Darker overlay used for small metric tiles inside the conditions grid */
+  --tile-bg:         rgba(0, 0, 0, 0.25);
+
+  /* Active state background for the "°F" unit toggle button */
+  --toggle-active:   #ffffff;
+
+  /* Primary text — pure white for headings and big numbers */
+  --text-primary:    #ffffff;
+
+  /* Secondary text — muted blue-white for labels and subtitles */
+  --text-secondary:  rgba(255, 255, 255, 0.55);
+
+  /* Muted text — very dim, used for less important annotations */
+  --text-muted:      rgba(255, 255, 255, 0.35);
+
+  /* Shared border-radius values */
+  --radius-card:     16px;   /* outer card corners */
+  --radius-tile:     12px;   /* inner metric tile corners */
+  --radius-pill:     999px;  /* fully rounded pill buttons */
+
+  /* Spacing used for consistent gaps between sections */
+  --gap:             14px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   2.  RESET / BASE
+   Strip browser default margins/padding and set a universal box model
+   so that padding and borders are included in element dimensions.
+   ───────────────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Body fills the whole viewport with the dark gradient background.
+   The gradient runs from the darkest navy (top-left) to a lighter navy (bottom).
+   Corresponds to: the blue-to-navy background visible behind all content. */
+body {
+  min-height: 100vh;
+  background: linear-gradient(160deg, var(--bg-start) 0%, var(--bg-mid) 45%, var(--bg-end) 100%);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /*
+   * Prevent horizontal overflow from breaking the gradient on narrow screens.
+   * Without this, any element that sticks out past the viewport width causes
+   * the browser to extend the scroll area beyond the gradient, showing the
+   * raw browser background (a misaligned blue strip) to the right.
+   */
+  overflow-x: hidden;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   3.  APP WRAPPER
+   Centers all content within a max-width column and adds side padding.
+   The background gradient is on <body>, so this wrapper is transparent.
+   Corresponds to: the padded content area that constrains the layout width.
+   ───────────────────────────────────────────────────────────────────────── */
+.app-wrapper {
+  max-width: 1280px;
+  width: 100%;              /* never wider than the viewport */
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   4.  HEADER
+   Three-column grid keeps the close button pinned to the exact center
+   regardless of how wide/narrow the brand or controls happen to be.
+   Corresponds to: the top bar with brand (left), × (center), controls (right).
+   ───────────────────────────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0 4px;
+}
+
+/* Brand block — cloud icon + name stacked above tagline.
+   display:flex lets the icon and text sit side-by-side on the same line. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Cloud icon in the brand — large and white.
+   Corresponds to: the ☁ icon left of "Skylight". */
+.brand-icon {
+  font-size: 28px;
+  line-height: 1;
+  filter: brightness(10);  /* force emoji to appear white */
+}
+
+/* Stack "Skylight" above the tagline using a flex column */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+/* "Skylight" — the main app name in the header top-left */
+.brand-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* "Weather by Hizkiyas Gebregiorgis" — smaller subtitle below the name */
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Close button — dark circular pill sitting in the center column.
+   justify-self:center ensures it stays centered inside the middle grid cell.
+   Corresponds to: the "✕" circle button at the top center of the app. */
+
+
+/* Right-side controls — pushed to the right edge of the header grid.
+   Corresponds to: the °F/°C toggle + (i) button at the top-right. */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end; /* anchor to the right side of the grid column */
+}
+
+/*
+ * Unit toggle pill — a rounded container holding two small buttons.
+ * The active button gets a white background; the inactive one is transparent.
+ * Corresponds to: the "°F  °C" pill selector at the top-right.
+ */
+.unit-toggle {
+  display: flex;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.unit-btn {
+  padding: 5px 13px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* Active state — "°F" gets a solid white background with dark text */
+.unit-active {
+  background: var(--toggle-active);
+  color: var(--bg-start);  /* dark text on white button */
+}
+
+/*
+ * Profile button — circular icon button that opens the user-profile modal.
+ * Shows a person SVG instead of the old "i" text so it's immediately
+ * recognisable as a profile / account button.
+ *
+ * .profile-btn--active  — applied when a profile exists in localStorage;
+ *   brightens the border and tints the icon so the user can tell at a glance
+ *   that they already have a saved profile.
+ */
+.profile-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.profile-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Active state — a saved profile exists */
+.profile-btn--active {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   5.  SEARCH BAR
+   Full-width flex row: [icon + input (flex-grow)] [location btn] [search btn]
+   Corresponds to: the search row beneath the header.
+   ───────────────────────────────────────────────────────────────────────── */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Input wrapper — the dark pill that contains the search icon + text field.
+   flex:1 makes it stretch to fill all space not taken by the two buttons. */
+.search-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-pill);
+  padding: 0 16px;
+  height: 48px;
+  gap: 10px;
+}
+
+/* Magnifier icon inside the input wrapper */
+.search-icon-prefix {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+/* The actual text input — transparent so the wrapper's dark bg shows through */
+.search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Shared base for both search-bar buttons — pill shape, icon + text */
+.location-btn,
+.search-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* "My location" — outlined semi-transparent pill.
+   Corresponds to: the second button in the search bar row. */
+.location-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border);
+  color: var(--text-primary);
+}
+
+/* "Search" — solid slightly-lighter pill.
+   Corresponds to: the "Search" button at the right end of the search bar. */
+.search-btn {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--text-primary);
+}
+
+/* Small icon inside both search-bar buttons */
+.btn-icon {
+  font-size: 15px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   6.  MAIN GRID
+   Two side-by-side cards.  CSS Grid with a fixed right column width keeps
+   the conditions panel at a comfortable width while the weather panel expands.
+   Corresponds to: the two-column card area below the search bar.
+   ───────────────────────────────────────────────────────────────────────── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 400px; /* left grows; right fixed at 400 px */
+  gap: var(--gap);
+  align-items: stretch;             /* both cards share the same height */
+}
+
+/* Shared card visual style used by both .weather-panel and .conditions-panel */
+.weather-panel,
+.conditions-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 28px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   7.  WEATHER PANEL  (left card)
+   Flex row so the text block stays on the left and the icon floats right.
+   Corresponds to: the large card showing "Asela / 60°F / Partly cloudy".
+   ───────────────────────────────────────────────────────────────────────── */
+.weather-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;   /* align icon bottom with the temperature baseline */
+}
+
+/* Text block on the left — flex column, top header then temp row */
+.weather-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 32px;
+}
+
+/* City name heading — "Asela" large + "Oromia, Ethiopia" smaller inline.
+   Corresponds to: the top-left location text in the weather card. */
+.city-name {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Region / country — smaller muted text inline after the city name */
+.city-region {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Date and time line beneath the city name */
+.datetime {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+/* Temperature row — big number on the left, description stacked on the right */
+.temp-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+/* The dominant "60°F" temperature number.
+   Corresponds to: the very large degree number bottom-left of the weather card. */
+.temperature {
+  font-size: 86px;
+  font-weight: 300;    /* thin weight gives the clean modern look */
+  line-height: 1;
+  color: var(--text-primary);
+  letter-spacing: -3px;
+}
+
+/* "°F" superscript — shrinks and moves to top-right of the big number */
+.temp-unit {
+  font-size: 28px;
+  font-weight: 400;
+  vertical-align: super;
+  letter-spacing: 0;
+}
+
+/* Three description lines stacked vertically beside the temperature */
+.weather-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;  /* aligns the bottom of the text with the number baseline */
+}
+
+/* "Partly cloudy" — the main condition string */
+.condition-text {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+/* "Feels like 59°F" */
+.feels-like {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* "↑ 75°F  ↓ 57°F" — high/low row */
+.hi-lo {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.hi { color: var(--text-primary); }  /* high temp slightly brighter */
+.lo { color: var(--text-secondary); }
+
+/*
+ * Weather icon container — holds the react-icons/wi SVG rendered by WeatherIcon.tsx.
+ *
+ * The Wi SVG inherits color: currentColor so it renders white on the dark
+ * card background automatically — no filter or brightness tricks needed.
+ * flex-shrink: 0 prevents the icon from being squeezed when the window is narrow.
+ * opacity: 0.92 gives a slight softening so the icon doesn't compete visually
+ * with the large temperature number beside it.
+ */
+.weather-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   8.  CONDITIONS PANEL  (right card)
+   flex-column so the conditions grid fills the middle and the sun row
+   is pushed to the bottom with margin-top: auto.
+   Corresponds to: the right "CONDITIONS" card.
+   ───────────────────────────────────────────────────────────────────────── */
+.conditions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* "CONDITIONS" label — all-caps, letter-spaced, small.
+   Corresponds to: the heading at the top of the right card. */
+.panel-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/*
+ * 2-column metric grid — displays 6 tiles (3 rows × 2 cols).
+ * grid-template-columns: 1fr 1fr gives two equal-width columns.
+ * Corresponds to: the Humidity / Wind / Gusts / Pressure / Cloud / UV grid.
+ */
+.conditions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Individual metric tile — its own dark rounded box.
+   flex-column stacks the label on top of the value.
+   Corresponds to: each small box like "Humidity / 66 %" inside the grid. */
+.cond-item {
+  background: var(--tile-bg);
+  border-radius: var(--radius-tile);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Metric label — small icon + text, muted color */
+.cond-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Metric value — large bold number with a small unit after it */
+.cond-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+/* small tag wraps the unit ("mph", "%", "hPa") — smaller and muted */
+.cond-value small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+/*
+ * Sunrise / Sunset row — a single darker tile that spans both grid columns,
+ * divided in half by a vertical rule (.sun-divider).
+ * margin-top: auto pushes this row to the bottom of the flex conditions panel.
+ * Corresponds to: the "Sunrise 6:04 AM | Sunset 6:38 PM" strip.
+ */
+.sun-row {
+  margin-top: auto;          /* push to bottom of flex container */
+  background: var(--tile-bg);
+  border-radius: var(--radius-tile);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+}
+
+/* Each half of the sun row (sunrise / sunset) expands equally */
+.sun-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+/* Vertical rule between sunrise and sunset */
+.sun-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--card-border);
+  flex-shrink: 0;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   9.  FORECAST SECTION
+   Full-width card containing the 5-day horizontal card strip.
+   Corresponds to: the "5-DAY FORECAST" area below the main two-column grid.
+   ───────────────────────────────────────────────────────────────────────── */
+.forecast-section {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Shared section heading style — same uppercase small-caps as CONDITIONS.
+   Used by both .forecast-section and .recent-section. */
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Row of 5 forecast cards — flex with equal flex-basis so every card is
+   exactly the same width.  Corresponds to: Today / Fri / Sat / Sun / Mon. */
+.forecast-row {
+  display: flex;
+  gap: 10px;
+}
+
+/* Individual forecast day card.
+   flex-column stacks day → date → icon → condition → temps → rain.
+   Corresponds to: each rounded day box inside the forecast strip. */
+.forecast-card {
+  flex: 1;                  /* equal width for all 5 cards */
+  background: var(--tile-bg);
+  border-radius: var(--radius-tile);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+/* Day name — "Today" is slightly larger/bolder, others are regular */
+.fc-day {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Calendar date — "Jun 4", "Jun 5" … */
+.fc-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Forecast card icon — centres the react-icons/wi SVG (44px, set in ForecastCard.tsx) */
+.fc-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0;
+  opacity: 0.9;
+}
+
+/* Short condition description — "Drizzle", "Light drizzle" */
+.fc-cond {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* High and low temperature pair */
+.fc-temps {
+  font-size: 14px;
+}
+
+.fc-hi {
+  color: var(--text-primary);   /* high temp — full white */
+  font-weight: 600;
+}
+
+.fc-lo {
+  color: var(--text-secondary); /* low temp — muted */
+}
+
+/* Rain probability — "💧 100 %" */
+.fc-rain {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   10.  RECENT SEARCHES
+   Full-width card showing a labeled list of past city lookups.
+   Corresponds to: the "RECENT SEARCHES" card below the forecast strip.
+   ───────────────────────────────────────────────────────────────────────── */
+.recent-section {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header row — "RECENT SEARCHES" on the left, "Clear all" on the right.
+   space-between achieves the left/right split.
+   Corresponds to: the label + link at the top of the recent searches card. */
+.recent-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* "Clear all" text button — no background, just plain text link style */
+.clear-all-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.clear-all-btn:hover {
+  color: var(--text-primary);
+}
+
+/* A single recent-search row.
+ * Flex row, space-between: [icon + names] vs [temp + actions].
+ * Corresponds to: the "Asela / Oromia, Ethiopia" row with action buttons.
+ */
+.recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--tile-bg);
+  border-radius: var(--radius-tile);
+  padding: 14px 16px;
+}
+
+/* Left side of a recent item — thumbnail icon + stacked name/region */
+.recent-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Cloud thumbnail icon — white circle with a cloud inside */
+.recent-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  filter: brightness(10); /* force white */
+}
+
+/* City name — "Asela" in the recent search row */
+.recent-city {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Region/country — "Oromia, Ethiopia" */
+.recent-region {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Right side of a recent item — temperature + icon action buttons */
+.recent-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Temperature display — "60°" */
+.recent-temp {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-right: 6px;
+}
+
+/* Icon-only action buttons: refresh (↻), edit (✏), delete (🗑).
+   Circular, transparent background, no border by default.
+   Corresponds to: the three icon buttons at the right of the recent row. */
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, background 0.2s;
+}
+
+.action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   11.  FOOTER
+   Thin attribution bar at the very bottom of the page.
+   Flex row, space-between: credit text (left) and data source (right).
+   Corresponds to: "Built by Hizkiyas Gebregiorgis … | Live data · Open-Meteo".
+   ───────────────────────────────────────────────────────────────────────── */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--card-border);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;       /* wraps on narrow viewports so text doesn't collide */
+  gap: 8px;
+}
+
+/* "Built by Hizkiyas Gebregiorgis · PM Accelerator…" — left attribution */
+.footer-credit {
+  color: var(--text-muted);
+}
+
+/* "Live data · Open-Meteo" — right data-source note */
+.footer-source {
+  color: var(--text-muted);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   12.  SEARCH INPUT — clear (✕) button inside the text field
+   Small circular button that appears on the right side of the input when
+   the user has typed something.  Allows one-click clearing.
+   ───────────────────────────────────────────────────────────────────────── */
+.clear-input-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+
+.clear-input-btn:hover {
+  color: var(--text-primary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   13.  LOADING SPINNER
+   A pure-CSS animated ring used inside the Search button and the
+   full-page loading placeholder.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Small inline spinner — sits inside the Search button */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+}
+
+/* Large centred spinner — used in the loading placeholder below the search bar */
+.spinner-large {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   14.  ERROR BANNER
+   A full-width dismissible alert that appears between the search bar
+   and the weather content when an API error occurs.
+   ───────────────────────────────────────────────────────────────────────── */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(220, 60, 60, 0.18);
+  border: 1px solid rgba(220, 60, 60, 0.35);
+  border-radius: var(--radius-tile);
+  padding: 12px 16px;
+  color: #ff9999;
+  font-size: 14px;
+}
+
+/* The ✕ button that dismisses the error */
+.error-close {
+  background: transparent;
+  border: none;
+  color: #ff9999;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0 4px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.error-close:hover {
+  opacity: 1;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   15.  WELCOME / EMPTY STATE
+   Centred placeholder shown when no weather has been searched yet,
+   or after the user resets with the × button.
+   ───────────────────────────────────────────────────────────────────────── */
+.welcome-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  gap: 12px;
+  text-align: center;
+}
+
+/* Large cloud icon in the empty state */
+.welcome-icon {
+  font-size: 72px;
+  opacity: 0.25;
+  filter: brightness(10);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.welcome-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  opacity: 0.7;
+}
+
+.welcome-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 400px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   16.  (reserved — emoji icon classes removed; react-icons/wi used instead)
+   ───────────────────────────────────────────────────────────────────────── */
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   17.  MODAL — Save User Info overlay
+   A full-viewport dark backdrop with a centred card.
+   Clicking the backdrop (handled in React) closes the modal.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Semi-transparent overlay that covers the entire app */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;                              /* top:0 right:0 bottom:0 left:0 */
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 24px;
+}
+
+/* The white-ish card that floats in the centre of the backdrop */
+.modal-card {
+  background: #0f2040;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 32px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+  /* Prevent the card from getting taller than the viewport */
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   18.  SAVE USER INFO FORM  (inside the modal)
+   Styles for the form rendered by SaveUserInfo.jsx.
+   All class names are prefixed with .sui- to avoid collisions.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Form title line */
+.sui-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.sui-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+/* Each label + input pair */
+.sui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.sui-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Text inputs inside the form */
+.sui-input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-tile);
+  padding: 11px 14px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.sui-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.sui-input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Unit preference toggle — reuses the header pill style */
+.sui-unit-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.sui-unit-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.sui-unit-btn.active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--text-primary);
+}
+
+/* Save button */
+.sui-save-btn {
+  width: 100%;
+  padding: 13px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-tile);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: 4px;
+}
+
+.sui-save-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.sui-save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Cancel link below the save button */
+.sui-cancel-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 12px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.sui-cancel-btn:hover {
+  color: var(--text-primary);
+}
+
+/* Feedback messages shown after submit */
+.sui-success {
+  background: rgba(40, 180, 100, 0.15);
+  border: 1px solid rgba(40, 180, 100, 0.3);
+  border-radius: var(--radius-tile);
+  padding: 10px 14px;
+  color: #7dffb3;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.sui-error {
+  background: rgba(220, 60, 60, 0.15);
+  border: 1px solid rgba(220, 60, 60, 0.3);
+  border-radius: var(--radius-tile);
+  padding: 10px 14px;
+  color: #ff9999;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   19.  DISABLED STATE — search bar buttons while loading
+   Reduce opacity on disabled buttons so users understand the app is busy.
+   ───────────────────────────────────────────────────────────────────────── */
+.location-btn:disabled,
+.search-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.search-input:disabled {
+  opacity: 0.6;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   20.  RESPONSIVE DESIGN
+   Three breakpoints cover tablets, large phones, and small phones.
+   The goal: every section reads comfortably at any viewport width.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── Tablet (≤ 900 px) ────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+
+  /* WeatherPanel + ConditionsPanel stack vertically */
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Conditions grid gets 3 columns (fits 6 metrics without being too wide) */
+  .conditions-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* YouTube cards: 2-column grid instead of 3 */
+  .yt-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Map iframe slightly shorter on tablet */
+  .map-container {
+    height: 260px;
+  }
+}
+
+
+/* ── Large phone (≤ 700 px) ───────────────────────────────────────────── */
+@media (max-width: 700px) {
+
+  /* Reduce outer padding */
+  .app-wrapper {
+    padding: 10px 14px 24px;
+  }
+
+  /* Hide the builder tagline — saves horizontal space in the header */
+  .brand-sub {
+    display: none;
+  }
+
+  /* Smaller temperature number */
+  .temperature {
+    font-size: 72px;
+    letter-spacing: -2px;
+  }
+
+  /* Conditions back to 2 columns */
+  .conditions-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /*
+   * Forecast strip — horizontal scroll on narrow screens.
+   * Each card gets a min-width so it stays legible instead of squishing.
+   */
+  .forecast-row {
+    overflow-x: auto;
+    padding-bottom: 6px;  /* room for the scrollbar on macOS/Windows */
+  }
+  .forecast-card {
+    min-width: 110px;
+    flex-shrink: 0;       /* prevent cards from shrinking below min-width */
+  }
+
+  /* YouTube cards: single column */
+  .yt-cards {
+    grid-template-columns: 1fr;
+  }
+
+  /* Map iframe shorter on phone */
+  .map-container {
+    height: 220px;
+  }
+}
+
+
+/* ── Small phone (≤ 480 px) ───────────────────────────────────────────── */
+@media (max-width: 480px) {
+
+  /* Tighter outer padding */
+  .app-wrapper {
+    padding: 8px 10px 20px;
+  }
+
+  /* Header: smaller brand name, allow row to wrap if needed */
+  .brand-name {
+    font-size: 15px;
+  }
+
+  /* Temperature: further reduced so it fits without overflow */
+  .temperature {
+    font-size: 56px;
+    letter-spacing: -1px;
+  }
+  .temp-unit {
+    font-size: 20px;
+  }
+
+  /*
+   * Search bar: wrap onto two rows.
+   *   Row 1: the text input (full width, order:-1 puts it first)
+   *   Row 2: My Location + Search share the row equally
+   */
+  .search-bar {
+    flex-wrap: wrap;
+  }
+  .search-input-wrap {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .location-btn,
+  .search-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  /* Weather panel: stack icon below the temperature text */
+  .weather-panel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .weather-icon-wrap {
+    align-self: flex-end;
+  }
+
+  /* Historical form: each control on its own line */
+  .historical-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .historical-location {
+    width: 100%;
+    min-width: unset;
+  }
+  .historical-dates {
+    flex-direction: column;
+  }
+  .historical-date-input {
+    width: 100%;
+  }
+  /* Hide the → arrow separator — it implies side-by-side which no longer applies */
+  .historical-date-sep {
+    display: none;
+  }
+
+  /* Recent search rows: allow right side to wrap below the city name */
+  .recent-item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .recent-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .recent-edit-row {
+    width: 100%;
+  }
+
+  /* Map iframe: shorter on very small screens */
+  .map-container {
+    height: 180px;
+  }
+
+  /* YouTube iframe: keep 16:9 via aspect-ratio (already set), but ensure no overflow */
+  .yt-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   22.  HISTORICAL WEATHER SECTION
+   Styles for the date-range historical search feature (HistoricalSearch.tsx).
+   The card shares the same visual style as .forecast-section.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Outer card — same look as .forecast-section */
+.historical-section {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Short description line below the heading */
+.historical-description {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: -8px;   /* pull up slightly to close the gap after section-label */
+}
+
+/* Form row: [location input] [date fields] [search button] */
+.historical-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Location text input stretches to fill available space */
+.historical-location {
+  flex: 1;
+  min-width: 180px;
+  height: 44px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-pill);
+  padding: 0 16px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+}
+
+.historical-location::placeholder { color: var(--text-secondary); }
+.historical-location:focus { border-color: rgba(255,255,255,0.3); }
+
+/* Wrapper that groups the two date pickers and the arrow between them */
+.historical-dates {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Label + date input stacked vertically */
+.historical-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.historical-date-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* HTML date input — styled to match the app's dark theme */
+.historical-date-input {
+  height: 44px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-tile);
+  padding: 0 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  /* Remove browser default date-picker icon colour on some platforms */
+  color-scheme: dark;
+}
+
+.historical-date-input:focus { border-color: rgba(255,255,255,0.3); }
+
+/* Arrow separator between the two date pickers */
+.historical-date-sep {
+  font-size: 18px;
+  color: var(--text-secondary);
+  padding-bottom: 10px;   /* align with input baseline */
+}
+
+/* ── Results area ──────────────────────────────────────────────── */
+
+/* Location + date-range summary line */
+.historical-summary {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.historical-summary strong {
+  color: var(--text-primary);
+}
+
+/* Scrollable wrapper — table can be wide on small screens */
+.historical-table-wrap {
+  overflow-x: auto;
+}
+
+.historical-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.historical-table th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.historical-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  color: var(--text-primary);
+}
+
+.historical-table tr:last-child td { border-bottom: none; }
+
+/* Condition cell — icon + text side by side */
+.hist-condition {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hist-icon {
+  display: flex;
+  align-items: center;
+  opacity: 0.85;
+}
+
+.hist-high  { color: var(--text-primary); font-weight: 600; }
+.hist-low   { color: var(--text-secondary); }
+.hist-precip { color: var(--text-secondary); }
+
+/* Subtle hover highlight on rows */
+.historical-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   23.  RECENT SEARCHES — export buttons + header actions row
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Flex row that holds export buttons + "Clear all" on the right */
+.recent-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Export CSV / JSON buttons — small, outlined, subtle */
+.export-btn {
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-tile);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.export-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(255,255,255,0.3);
+}
+
+/* Footer link */
+.footer-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255,255,255,0.25);
+}
+.footer-link:hover {
+  text-decoration-color: rgba(255,255,255,0.7);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   21.  PROFILE FORM — new styles for create / edit / delete UI
+   These extend section 18 (.sui-*) with the additions needed for the
+   avatar header, locked email field, and the delete-confirmation row.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/*
+ * Form header row — avatar circle (left) + title/subtitle block (right).
+ * Gives the modal a "profile page" feel instead of a plain form.
+ */
+.sui-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.sui-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Override default margins so they sit flush inside the header */
+.sui-header .sui-title    { margin-bottom: 0; }
+.sui-header .sui-subtitle { margin-bottom: 0; }
+
+/*
+ * Avatar circle — 52 px dark circle that shows either:
+ *   • The user's initial (name[0].toUpperCase()) when a name is entered
+ *   • A PersonIcon SVG when the name field is empty
+ */
+.sui-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* Large letter initial inside the avatar */
+.sui-avatar-initial {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+/*
+ * "locked" badge — small pill next to the Email label in edit mode.
+ * Communicates that the email field is read-only.
+ */
+.sui-locked-badge {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-pill);
+  padding: 2px 7px;
+  vertical-align: middle;
+}
+
+/* Read-only email input — slightly dimmed to reinforce the locked state */
+.sui-input--locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Small hint text below a field */
+.sui-field-hint {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
+/*
+ * Delete Profile button — outlined red/danger style.
+ * Sits below the save button; only visible in edit mode.
+ * First click reveals the confirmation row below instead of deleting immediately.
+ */
+.sui-delete-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid rgba(220, 80, 80, 0.4);
+  border-radius: var(--radius-tile);
+  color: #ff8080;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.sui-delete-btn:hover:not(:disabled) {
+  background: rgba(220, 80, 80, 0.12);
+  border-color: rgba(220, 80, 80, 0.6);
+}
+
+.sui-delete-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/*
+ * Confirmation row — replaces the delete button after the first click.
+ * Shows a warning message and two action buttons side-by-side.
+ */
+.sui-confirm-row {
+  margin-top: 10px;
+  background: rgba(220, 80, 80, 0.08);
+  border: 1px solid rgba(220, 80, 80, 0.3);
+  border-radius: var(--radius-tile);
+  padding: 14px;
+}
+
+.sui-confirm-text {
+  font-size: 13px;
+  color: #ff9999;
+  margin-bottom: 12px;
+}
+
+/* Two-button row: [Yes, Delete]  [Cancel] */
+.sui-confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* "Yes, Delete" — solid red button */
+.sui-confirm-yes {
+  flex: 1;
+  padding: 9px;
+  background: rgba(200, 50, 50, 0.55);
+  border: 1px solid rgba(220, 80, 80, 0.5);
+  border-radius: var(--radius-tile);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sui-confirm-yes:hover:not(:disabled) {
+  background: rgba(200, 50, 50, 0.75);
+}
+
+/* "Cancel" — ghost button in the confirm row */
+.sui-confirm-no {
+  flex: 1;
+  padding: 9px;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-tile);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.sui-confirm-no:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   24.  MAP PANEL  (assessment 2.2 — Google Maps integration)
+   Full-width card containing a Google Maps Embed iframe.
+   Corresponds to: MapPanel.tsx
+   ───────────────────────────────────────────────────────────────────────── */
+.map-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header row — "LOCATION MAP" label on the left, link on the right */
+.map-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* "Open in Google Maps ↗" */
+.map-open-link {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.map-open-link:hover {
+  color: var(--text-primary);
+}
+
+/* Leaflet renders into this div — must have an explicit height */
+.map-container {
+  width: 100%;
+  height: 300px;
+  border-radius: var(--radius-tile);
+  overflow: hidden;   /* clips the Leaflet canvas to the rounded corners */
+  /* Leaflet sets z-index internally; keep it below the modal (z-index: 100) */
+  z-index: 0;
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   25.  GIPHY PANEL  (assessment 2.2 — Giphy weather GIF integration)
+   Full-width card showing a weather-themed GIF from Giphy.
+   Corresponds to: GiphyPanel.tsx
+   ───────────────────────────────────────────────────────────────────────── */
+.giphy-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header row — "WEATHER VIBE" label + search term used */
+.giphy-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Italic search term shown next to the label, e.g. "heavy rain storm" */
+.giphy-query {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Centres the GIF and attribution vertically */
+.giphy-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The GIF image — rounded, constrained height, no stretching */
+.giphy-img {
+  border-radius: var(--radius-tile);
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+}
+
+/* "Powered by GIPHY" — required attribution per Giphy ToS */
+.giphy-attribution {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.giphy-link {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: rgba(255,255,255,0.25);
+}
+.giphy-link:hover {
+  color: var(--text-primary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   26.  YOUTUBE PANEL  (assessment 2.2 — YouTube video integration)
+   Full-width card showing up to 3 weather-related video cards.
+   Clicking a thumbnail expands it into an embed iframe.
+   Corresponds to: YoutubePanel.tsx
+   ───────────────────────────────────────────────────────────────────────── */
+.youtube-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header row — "WEATHER VIDEOS" label + search query used */
+.yt-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Italic search query shown next to the label */
+.yt-query {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* 3-column video card grid (collapses to 2 on tablet, 1 on phone via media queries) */
+.yt-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+/* Individual video card — rounded dark tile */
+.yt-card {
+  background: var(--tile-bg);
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Thumbnail container — relative so the play-button overlay can be positioned */
+.yt-thumb-wrap {
+  position: relative;
+  cursor: pointer;
+  line-height: 0;   /* removes the small gap below inline images */
+}
+
+/* Thumbnail image — 16:9 crop */
+.yt-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+/* Semi-transparent ▶ play button centered over the thumbnail */
+.yt-play-btn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: white;
+  background: rgba(0, 0, 0, 0.35);
+  transition: background 0.2s;
+}
+.yt-thumb-wrap:hover .yt-play-btn {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Embedded player — 16:9 aspect ratio via aspect-ratio property */
+.yt-iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  display: block;
+}
+
+/* Title + channel name below the thumbnail */
+.yt-meta {
+  padding: 10px 12px 14px;
+  flex: 1;
+}
+
+/* Video title — 2-line clamp so long titles don't overflow */
+.yt-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+/* Channel name — small, muted */
+.yt-channel {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+   27.  RECENT SEARCHES — inline UPDATE edit row
+   Shown when the user clicks ✏ on a saved search row.
+   Replaces the normal temp + action buttons on the right side of the row.
+   Corresponds to: editMode state in RecentSearches.tsx SearchRow component.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Container for the edit controls — flex row, same height as the normal right side */
+.recent-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* "Unit:" label to the left of the toggle */
+.recent-edit-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

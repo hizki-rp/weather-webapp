@@ -1,0 +1,50 @@
+# =============================================================================
+#  backend/api/.htaccess — Apache CORS headers for all API endpoints
+#
+#  WHY THIS FILE EXISTS:
+#    When a browser (or the Vite dev server on localhost:5173) makes a
+#    cross-origin request to https://deepskyblue-wolf-400252.hostingersite.com,
+#    it first sends a "preflight" OPTIONS request.  If that preflight doesn't
+#    come back with Access-Control-Allow-Origin, the browser blocks the real
+#    request before PHP ever runs — so PHP's own header() calls are irrelevant.
+#
+#    This .htaccess tells Apache to inject the CORS headers at the server level,
+#    which happens BEFORE PHP executes.  It fixes the issue reliably even if
+#    a PHP file throws an error before its own header() calls.
+#
+#  SCOPE:
+#    Applies to every file inside backend/api/ (all 5 PHP endpoints).
+#    The backend/config/ folder is outside this directory so db.php is not
+#    directly accessible from the web.
+#
+#  UPLOAD TO:
+#    public_html/backend/api/.htaccess   (same folder as weather.php, etc.)
+# =============================================================================
+
+
+# ── Set CORS headers on every response from this folder ───────────────────────
+<IfModule mod_headers.c>
+    # Allow any origin (the React app can be on localhost during dev,
+    # or on the same Hostinger domain in production)
+    Header always set Access-Control-Allow-Origin  "*"
+
+    # Methods the API uses
+    Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+
+    # Headers the React app sends with POST requests
+    Header always set Access-Control-Allow-Headers "Content-Type"
+
+    # Tell browsers they can cache the preflight result for 1 hour
+    # (reduces the number of OPTIONS round-trips during development)
+    Header always set Access-Control-Max-Age "3600"
+</IfModule>
+
+
+# ── Handle OPTIONS preflight requests immediately ──────────────────────────────
+# The browser sends OPTIONS before POST/GET to check if the server allows
+# the cross-origin request.  We respond 200 instantly — no need to run PHP.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_METHOD} ^OPTIONS
+    RewriteRule .* - [R=200,L]
+</IfModule>

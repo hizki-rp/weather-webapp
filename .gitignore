@@ -1,0 +1,22 @@
+# ── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+
+# ── Build output ─────────────────────────────────────────────────────────────
+# The compiled frontend is served from Hostinger, not committed to source control
+frontend/dist/
+
+# ── Environment / credentials ─────────────────────────────────────────────────
+# Real values live on the server only.
+# Use the *.example.php files as templates when setting up a new environment.
+backend/config/db.php
+backend/config/api_keys.php
+
+# ── OS / editor noise ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# ── Claude Code local settings ───────────────────────────────────────────────
+.claude/
