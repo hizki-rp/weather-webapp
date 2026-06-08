@@ -1,9 +1,10 @@
-# Skylight Weather App
+# Weather App
 
 Built by **Hizkiyas Gebregiorgis** · PM Accelerator AI Engineer Intern Assessment
 
 A full-stack weather app: React + TypeScript frontend, PHP backend, MySQL database, deployed on Hostinger.
 
+Test the project here: https://deepskyblue-wolf-400252.hostingersite.com/
 ---
 
 ## Table of Contents
